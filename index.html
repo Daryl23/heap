@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Heap Visualization with Animations</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .controls {
+            padding: 20px;
+            background: #f8f9fa;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%);
+            color: white;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 20px;
+            min-height: 600px;
+        }
+
+        .visualization-area {
+            background: #fff;
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .info-panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            border: 2px solid #e9ecef;
+        }
+
+        .heap-container {
+            width: 100%;
+            height: 500px;
+            position: relative;
+            overflow: auto;
+        }
+
+        .tree-svg {
+            width: 100%;
+            height: 100%;
+            min-height: 500px;
+        }
+
+        .node {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .node circle {
+            fill: #667eea;
+            stroke: #4c63d2;
+            stroke-width: 3;
+        }
+
+        .node.max-heap circle {
+            fill: #f093fb;
+            stroke: #f5576c;
+        }
+
+        .node.highlighted circle {
+            fill: #ffd700;
+            stroke: #ff8c00;
+            stroke-width: 4;
+        }
+
+        .node.comparing circle {
+            fill: #ff6b6b;
+            stroke: #ee5a52;
+            stroke-width: 4;
+        }
+
+        .node text {
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 16px;
+            font-weight: bold;
+            fill: white;
+            text-anchor: middle;
+            dominant-baseline: central;
+            pointer-events: none;
+        }
+
+        .edge {
+            stroke: #6c757d;
+            stroke-width: 2;
+            transition: all 0.3s ease;
+        }
+
+        .edge.highlighted {
+            stroke: #ffd700;
+            stroke-width: 4;
+        }
+
+        .code-section {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            overflow-x: auto;
+        }
+
+        .explanation {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #2196f3;
+        }
+
+        .operation-log {
+            background: #fff;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+
+        .step-counter {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .heap-type-indicator {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .current-action-title {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            padding: 6px 14px;
+            border-radius: 18px;
+            border: 1px solid #e9ecef;
+            font-weight: 700;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            white-space: nowrap;
+            max-width: calc(100% - 40px);
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .viz-controls {
+            position: absolute;
+            bottom: 6px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 6px 10px;
+            border-radius: 999px;
+            border: 1px solid #e9ecef;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            z-index: 5;
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 12px 20px;
+            background: #e9ecef;
+            border: none;
+            cursor: pointer;
+            border-radius: 8px 8px 0 0;
+            margin-right: 2px;
+            transition: all 0.3s ease;
+        }
+
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+            }
+        }
+
+        /* Concepts navigation */
+        .concepts-nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 8px 0 6px 0;
+        }
+        .concepts-tab {
+            padding: 6px 10px;
+            border-radius: 16px;
+            border: 1px solid #e0e0e0;
+            background: #f1f3f5;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .concepts-tab.active {
+            background: #667eea;
+            color: #fff;
+            border-color: #667eea;
+        }
+        .concepts-content {
+            margin-top: 6px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌳 Heap Data Structure Visualization</h1>
+            <p>Interactive animations for Max/Min Heaps and Priority Queue operations</p>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-primary" onclick="showMaxHeapDemo()">Max Heap [50,30,20,15,10,8,5]</button>
+            <button class="btn btn-primary" onclick="showMinHeapDemo()">Min Heap [5,10,15,30,20,50,40]</button>
+            <button class="btn btn-success" onclick="showInsertionDemo()">Up-Heapify (Bubble Up)</button>
+            <button class="btn btn-warning" onclick="showDownHeapifyDemo()">Down-Heapify (Bubble Down)</button>
+            <button class="btn btn-info" onclick="showPriorityQueueDemo()">Priority Queue Demo</button>
+            <button class="btn btn-success" onclick="showInsert34Demo()">Priority Queue Insertion</button>
+            <button class="btn btn-warning" onclick="showRemoveMaxDemo()">Priority Queue Remove Max</button>
+        </div>
+
+        <div class="main-content">
+            <div class="visualization-area">
+                <div class="heap-type-indicator" id="heapType">Min Heap</div>
+                <div class="step-counter" id="stepCounter">Step: 0/0</div>
+                <div class="current-action-title" id="currentActionTitle">Ready</div>
+                <div class="heap-container">
+                    <svg class="tree-svg" id="treeSvg"></svg>
+                </div>
+                <div class="viz-controls">
+                    <button class="btn" onclick="prevStep()">Prev</button>
+                    <button class="btn btn-primary" onclick="resetAnimation()" id="resetBtn">Reset</button>
+                    <button class="btn btn-primary" onclick="nextStep()">Next</button>
+                </div>
+            </div>
+
+            <div class="info-panel">
+                <div class="tabs">
+                    <button class="tab active" onclick="showTab('explanation')">Explanation</button>
+                    <button class="tab" onclick="showTab('code')">Java Code</button>
+                </div>
+
+                <div id="explanation" class="tab-content active">
+                    <h3>📚 Heap Properties</h3>
+                    <div id="heapProps" class="explanation"></div>
+
+                    <h4>Current Operation:</h4>
+                    <div id="currentOperation" class="explanation">
+                        Select a demo to begin visualization
+                    </div>
+
+                    <h4>Concepts:</h4>
+                    <div class="explanation">
+                        <div id="conceptsNav" class="concepts-nav"></div>
+                        <div id="conceptNotes" class="concepts-content"></div>
+                    </div>
+
+
+                    
+                </div>
+
+                <div id="code" class="tab-content">
+                    <h3>☕ Java PriorityQueue</h3>
+                    <pre class="code-section"><code id="javaCode"></code></pre>
+                </div>
+
+                
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class HeapVisualizer {
+            constructor() {
+                this.svg = document.getElementById('treeSvg');
+                this.currentHeap = [];
+                this.isMaxHeap = false;
+                this.animationSteps = [];
+                this.currentStep = 0;
+                this.isAnimating = false;
+                this.nodeRadius = 25;
+                this.levelHeight = 80;
+                this.animationSpeed = 2250;
+            }
+
+            setHeap(heap, isMax = false, steps = []) {
+                this.currentHeap = [...heap];
+                this.isMaxHeap = isMax;
+                this.animationSteps = steps;
+                this.currentStep = 0;
+                this.updateHeapTypeIndicator();
+                this.updateStepCounter();
+                this.drawHeap();
+            }
+
+            updateHeapTypeIndicator() {
+                const indicator = document.getElementById('heapType');
+                indicator.textContent = this.isMaxHeap ? 'Max Heap' : 'Min Heap';
+                indicator.style.background = this.isMaxHeap ?
+                    'rgba(240, 147, 251, 0.9)' : 'rgba(102, 126, 234, 0.9)';
+            }
+
+            updateStepCounter() {
+                const counter = document.getElementById('stepCounter');
+                counter.textContent = `Step: ${this.currentStep}/${this.animationSteps.length}`;
+            }
+
+            drawHeap(highlightedNodes = [], comparingNodes = []) {
+                this.svg.innerHTML = '';
+
+                if (this.currentHeap.length === 0) return;
+
+                const svgRect = this.svg.getBoundingClientRect();
+                const width = Math.max(800, svgRect.width);
+                const height = Math.max(500, this.calculateTreeHeight());
+
+                this.svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+
+                // Calculate positions
+                const positions = this.calculateNodePositions(width, height);
+
+                // Draw edges first
+                for (let i = 0; i < this.currentHeap.length; i++) {
+                    const leftChild = 2 * i + 1;
+                    const rightChild = 2 * i + 2;
+
+                    if (leftChild < this.currentHeap.length) {
+                        this.drawEdge(positions[i], positions[leftChild],
+                            highlightedNodes.includes(i) || highlightedNodes.includes(leftChild));
+                    }
+
+                    if (rightChild < this.currentHeap.length) {
+                        this.drawEdge(positions[i], positions[rightChild],
+                            highlightedNodes.includes(i) || highlightedNodes.includes(rightChild));
+                    }
+                }
+
+                // Draw nodes
+                for (let i = 0; i < this.currentHeap.length; i++) {
+                    this.drawNode(positions[i], this.currentHeap[i], i,
+                        highlightedNodes.includes(i), comparingNodes.includes(i));
+                }
+            }
+
+            calculateTreeHeight() {
+                const levels = Math.floor(Math.log2(this.currentHeap.length)) + 1;
+                return levels * this.levelHeight + 100;
+            }
+
+            calculateNodePositions(width, height) {
+                const positions = [];
+                const levels = Math.floor(Math.log2(this.currentHeap.length)) + 1;
+
+                for (let i = 0; i < this.currentHeap.length; i++) {
+                    const level = Math.floor(Math.log2(i + 1));
+                    const positionInLevel = i - (Math.pow(2, level) - 1);
+                    const nodesInLevel = Math.pow(2, level);
+
+                    const x = (positionInLevel + 0.5) * (width / nodesInLevel);
+                    const y = 60 + level * this.levelHeight;
+
+                    positions.push({ x, y });
+                }
+
+                return positions;
+            }
+
+            drawNode(position, value, index, highlighted = false, comparing = false) {
+                const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                group.setAttribute('class', 'node' +
+                    (this.isMaxHeap ? ' max-heap' : '') +
+                    (highlighted ? ' highlighted' : '') +
+                    (comparing ? ' comparing' : ''));
+
+                const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                circle.setAttribute('cx', position.x);
+                circle.setAttribute('cy', position.y);
+                circle.setAttribute('r', this.nodeRadius);
+
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', position.x);
+                text.setAttribute('y', position.y);
+                text.textContent = value;
+
+                group.appendChild(circle);
+                group.appendChild(text);
+                this.svg.appendChild(group);
+            }
+
+            drawEdge(pos1, pos2, highlighted = false) {
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('class', 'edge' + (highlighted ? ' highlighted' : ''));
+                line.setAttribute('x1', pos1.x);
+                line.setAttribute('y1', pos1.y + this.nodeRadius);
+                line.setAttribute('x2', pos2.x);
+                line.setAttribute('y2', pos2.y - this.nodeRadius);
+
+                this.svg.appendChild(line);
+            }
+
+            renderStep(index) {
+                if (!this.animationSteps || this.animationSteps.length === 0) {
+                    return;
+                }
+                if (index < 0) index = 0;
+                if (index >= this.animationSteps.length) index = this.animationSteps.length - 1;
+
+                this.currentStep = index;
+                this.updateStepCounter();
+
+                const stepData = this.animationSteps[index];
+                this.currentHeap = [...stepData.heap];
+
+                document.getElementById('currentOperation').innerHTML = stepData.explanation || '';
+
+                this.drawHeap(stepData.highlighted || [], stepData.comparing || []);
+            }
+
+            nextStep() {
+                this.renderStep(this.currentStep + 1);
+            }
+
+            prevStep() {
+                this.renderStep(this.currentStep - 1);
+            }
+
+            async animate() {
+                if (this.animationSteps.length === 0) return;
+
+                this.isAnimating = true;
+                document.getElementById('resetBtn').disabled = false;
+
+                for (let step = 0; step <= this.animationSteps.length; step++) {
+                    this.currentStep = step;
+                    this.updateStepCounter();
+
+                    if (step < this.animationSteps.length) {
+                        const currentStepData = this.animationSteps[step];
+                        this.currentHeap = [...currentStepData.heap];
+
+                        // Update explanation
+                        document.getElementById('currentOperation').innerHTML = currentStepData.explanation;
+
+                        // Manual mode preferred; skip per-step code notes in auto mode
+
+                        // Draw with highlights
+                        this.drawHeap(currentStepData.highlighted || [], currentStepData.comparing || []);
+
+                        await this.sleep(this.animationSpeed);
+                    }
+                }
+
+                this.isAnimating = false;
+            }
+
+            // Operation log removed
+
+            sleep(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+
+            reset() {
+                this.currentStep = 0;
+                this.isAnimating = false;
+                this.updateStepCounter();
+                this.drawHeap();
+                document.getElementById('currentOperation').innerHTML = 'Select a demo to begin visualization';
+            }
+        }
+
+        // Initialize visualizer
+        const visualizer = new HeapVisualizer();
+
+        // Demo functions
+        function showMaxHeapDemo() {
+            setActionTitle('Max Heap [50,30,20,15,10,8,5]');
+            updateJavaCode(`// Max-Heap Creation
+import java.util.*;
+
+public class Demo {
+    public static void main(String[] args) {
+        PriorityQueue<Integer> maxHeap = new PriorityQueue<>(Collections.reverseOrder());
+
+        // Adding elements to create [50, 30, 20, 15, 10, 8, 5]
+        maxHeap.add(50);
+        maxHeap.add(30);
+        maxHeap.add(20);
+        maxHeap.add(15);
+        maxHeap.add(10);
+        maxHeap.add(8);
+        maxHeap.add(5);
+
+        System.out.println("Max-Heap root: " + maxHeap.peek()); // 50
+    }
+}`);
+            setJavaMethodNote("add(): inserts and may up-heapify. reverseOrder(): creates a max-heap comparator.");
+            { const { sections, activeKey } = getConceptSections('max'); renderConceptsNav(sections, activeKey); }
+            setHeapPropsHtml(`
+<strong>Max Heap:</strong> Parent ≥ Children<br>
+<strong>Complete Binary Tree:</strong> All levels filled except possibly the last<br>
+<strong>Array (1-based):</strong> parent=k//2, left=2k, right=2k+1
+            `.trim());
+
+            const heap = [50, 30, 20, 15, 10, 8, 5];
+            const steps = [
+                {
+                    heap: heap,
+                    explanation: "Max Heap: Each parent node is greater than or equal to its children. Root contains the maximum element.",
+                    operation: "Max Heap Structure Display"
+                }
+            ];
+
+            visualizer.setHeap(heap, true, steps);
+            visualizer.renderStep(0);
+        }
+
+        function showMinHeapDemo() {
+            setActionTitle('Min Heap [5,10,15,30,20,50,40]');
+            updateJavaCode(`// Min-Heap Creation (default)
+import java.util.*;
+
+public class Demo {
+    public static void main(String[] args) {
+        PriorityQueue<Integer> minHeap = new PriorityQueue<>();
+
+        // Adding elements to create [5, 10, 15, 30, 20, 50, 40]
+        minHeap.add(5);
+        minHeap.add(10);
+        minHeap.add(15);
+        minHeap.add(30);
+        minHeap.add(20);
+        minHeap.add(50);
+        minHeap.add(40);
+
+        System.out.println("Min-Heap root: " + minHeap.peek()); // 5
+    }
+}`);
+            setJavaMethodNote("add(): inserts and up-heapifies. peek(): reads root without removal.");
+            { const { sections, activeKey } = getConceptSections('min'); renderConceptsNav(sections, activeKey); }
+            setHeapPropsHtml(`
+<strong>Min Heap:</strong> Parent ≤ Children<br>
+<strong>Complete Binary Tree:</strong> All levels filled except possibly the last<br>
+<strong>Array (1-based):</strong> parent=k//2, left=2k, right=2k+1
+            `.trim());
+
+            const heap = [5, 10, 15, 30, 20, 50, 40];
+            const steps = [
+                {
+                    heap: heap,
+                    explanation: "Min Heap: Each parent node is less than or equal to its children. Root contains the minimum element.",
+                    operation: "Min Heap Structure Display"
+                }
+            ];
+
+            visualizer.setHeap(heap, false, steps);
+            visualizer.renderStep(0);
+        }
+
+        function showInsertionDemo() {
+            setActionTitle('Up-Heapify (Bubble Up)');
+            updateJavaCode(`// Insert and Bubble Up Demo
+import java.util.*;
+
+public class Demo {
+    public static void main(String[] args) {
+        PriorityQueue<Integer> maxHeap = new PriorityQueue<>(Collections.reverseOrder());
+
+        // Initial heap: [50, 30, 20, 15, 10, 5]
+        maxHeap.add(50);
+        maxHeap.add(30);
+        maxHeap.add(20);
+        maxHeap.add(15);
+        maxHeap.add(10);
+        maxHeap.add(5);
+
+        // Insert 40 - triggers up-heapify
+        maxHeap.add(40);
+
+        System.out.println("After adding 40: " + maxHeap);
+    }
+}`);
+            setJavaMethodNote("add(): triggers up-heapify until parent >= child in max-heap.");
+            { const { sections, activeKey } = getConceptSections('insert'); renderConceptsNav(sections, activeKey); }
+            setHeapPropsHtml(`
+<strong>Operation:</strong> Insert (Up-Heapify)<br>
+Compare with <em>parent only</em> and swap up until ordered.
+            `.trim());
+
+            const steps = [
+                {
+                    heap: [50, 30, 20, 15, 10, 5],
+                    explanation: "Starting Max Heap before inserting 40",
+                    operation: "Initial heap state"
+                },
+                {
+                    heap: [50, 30, 20, 15, 10, 5, 40],
+                    highlighted: [6],
+                    explanation: "Insert 40 at the end (index 6). Now we need to bubble up to maintain max heap property.",
+                    operation: "add(40) - Insert at end"
+                },
+                {
+                    heap: [50, 30, 20, 15, 10, 5, 40],
+                    highlighted: [6, 2],
+                    comparing: [6, 2],
+                    explanation: "Compare 40 with parent 20. Since 40 > 20, we need to swap them!",
+                    operation: "Bubble up: Compare 40 with parent 20 - swap needed"
+                },
+                {
+                    heap: [50, 30, 40, 15, 10, 5, 20],
+                    highlighted: [2, 0],
+                    comparing: [2, 0],
+                    explanation: "After swap, compare 40 with its new parent 50. Since 40 < 50, bubble up stops. Max heap property restored!",
+                    operation: "Bubble up: Compare 40 with parent 50 - stop here"
+                }
+            ];
+
+            visualizer.setHeap([50, 30, 20, 15, 10, 5], true, steps);
+            visualizer.renderStep(0);
+        }
+
+        function showDownHeapifyDemo() {
+            setActionTitle('Extract-Max (Down-Heapify)');
+            updateJavaCode(`// Extract-Max with Down-Heapify (Bubble Down)
+import java.util.*;
+
+public class Demo {
+    public static void main(String[] args) {
+        PriorityQueue<Integer> maxHeap = new PriorityQueue<>(Collections.reverseOrder());
+
+        // Conceptual heap: [50, 40, 20, 30, 10, 8, 15]
+        // 1) poll() extracts 50
+        // 2) Move last (15) to root
+        // 3) Down-heapify by swapping with larger child until ordered
+        Integer removed = maxHeap.poll(); // Extract max
+    }
+}`);
+            setJavaMethodNote("poll(): extract max, replace root with last, then down-heapify with the larger child.");
+            { const { sections, activeKey } = getConceptSections('extract'); renderConceptsNav(sections, activeKey); }
+            setHeapPropsHtml(`
+<strong>Operation:</strong> Extract-Max (Down-Heapify)<br>
+Swap with the <em>larger child</em> until ordered.
+            `.trim());
+
+            const steps = [
+                {
+                    heap: [50, 40, 20, 30, 10, 8, 15],
+                    highlighted: [0],
+                    explanation: "Extract max (50) from root using poll().",
+                    methodNote: "poll(): remove root and use last element at root."
+                },
+                {
+                    heap: [15, 40, 20, 30, 10, 8],
+                    highlighted: [0],
+                    explanation: "Move last element (15) to root and remove the last position.",
+                    methodNote: "Start down-heapify from the root."
+                },
+                {
+                    heap: [15, 40, 20, 30, 10, 8],
+                    highlighted: [0, 1, 2],
+                    comparing: [0, 1, 2],
+                    explanation: "Compare 15 with children 40 and 20. Larger child is 40; swap with 40.",
+                    methodNote: "Always swap with the larger child in a max-heap."
+                },
+                {
+                    heap: [40, 15, 20, 30, 10, 8],
+                    highlighted: [1, 3, 4],
+                    comparing: [1, 3, 4],
+                    explanation: "Now at index 1: compare 15 with children 30 and 10. Swap with 30.",
+                    methodNote: "Continue until parent >= children or at leaf."
+                },
+                {
+                    heap: [40, 30, 20, 15, 10, 8],
+                    explanation: "Down-heapify complete. Max-heap property restored with new root 40.",
+                    methodNote: "Heap restored after two swaps."
+                }
+            ];
+
+            visualizer.setHeap([50, 40, 20, 30, 10, 8, 15], true, steps);
+            visualizer.renderStep(0);
+        }
+
+        function showPriorityQueueDemo() {
+            setActionTitle('Priority Queue Demo');
+            updateJavaCode(`// Priority Queue Demo with [6, 5, 4, 2, 1, 3]
+import java.util.*;
+
+public class Demo {
+    public static void main(String[] args) {
+        PriorityQueue<Integer> pq = new PriorityQueue<>(); // Min-heap
+
+        // Adding elements in order
+        pq.add(6);
+        pq.add(5);
+        pq.add(4);
+        pq.add(2);
+        pq.add(1);
+        pq.add(3);
+
+        // poll() always returns the minimum element
+        while (!pq.isEmpty()) {
+            System.out.print(pq.poll() + " "); // Output: 1 2 3 4 5 6
+        }
+    }
+}`);
+            setJavaMethodNote("add(): enqueues. poll(): dequeues smallest (min-heap order).");
+            { const { sections, activeKey } = getConceptSections('pq'); renderConceptsNav(sections, activeKey); }
+            setHeapPropsHtml(`
+<strong>Priority Queue:</strong> Heap-backed (min-heap by default in Java)<br>
+<strong>Operations:</strong> add (insert), poll (extract root), peek
+            `.trim());
+
+            const steps = [
+                {
+                    heap: [1, 6, 5, 4, 2, 3],
+                    explanation: "Min Priority Queue with elements [1,6,5,4,2,3]. Root 1 has highest priority (smallest value).",
+                    operation: "Priority Queue initialization"
+                },
+                {
+                    heap: [1, 2, 3, 4, 6, 5],
+                    explanation: "After heapify: Elements arranged in min heap order. poll() will return 1.",
+                    operation: "Heapified priority queue"
+                }
+            ];
+
+            visualizer.setHeap([1, 6, 5, 4, 2, 3], false, steps);
+            visualizer.renderStep(0);
+        }
+
+        function showInsert34Demo() {
+            setActionTitle('Priority Queue Insertion');
+            updateJavaCode(`// Insert 34 into existing max heap
+import java.util.*;
+
+public class Demo {
+    public static void main(String[] args) {
+        PriorityQueue<Integer> maxHeap = new PriorityQueue<>(Collections.reverseOrder());
+
+        // Existing heap (conceptual): [35, 26, 33, 15, 24, 5, 4, 12, 1, 23, 21, 2]
+        // Insert 34 - bubbles up through the tree
+        maxHeap.add(34);
+        System.out.println("After adding 34: " + maxHeap);
+    }
+}`);
+            setJavaMethodNote("add(34): may bubble up by swapping with parent until ordered.");
+            { const { sections, activeKey } = getConceptSections('insert'); renderConceptsNav(sections, activeKey); }
+            setHeapPropsHtml(`
+<strong>Operation:</strong> Insert (Up-Heapify)<br>
+Place at end; swap up with parent while child > parent (max-heap).
+            `.trim());
+
+            const steps = [
+                {
+                    heap: [35, 26, 33, 15, 24, 5, 4, 12, 1, 23, 21, 2],
+                    explanation: "Initial max heap before inserting 34",
+                    methodNote: "We insert at the end (array append)."
+                },
+                {
+                    heap: [35, 26, 33, 15, 24, 5, 4, 12, 1, 23, 21, 2, 34],
+                    highlighted: [12],
+                    explanation: "Insert 34 at the end (index 12). Start bubbling up.",
+                    methodNote: "Bubble up compares with parent only, not siblings."
+                },
+                {
+                    heap: [35, 26, 33, 15, 24, 34, 4, 12, 1, 23, 21, 2, 5],
+                    highlighted: [5, 12],
+                    comparing: [5, 12],
+                    explanation: "Compare 34 with its parent 5 (index 5). Since 34 > 5, swap.",
+                    methodNote: "Parent index = Math.floor((i-1)/2)."
+                },
+                {
+                    heap: [35, 26, 33, 15, 24, 34, 4, 12, 1, 23, 21, 2, 5],
+                    highlighted: [2, 5],
+                    comparing: [2, 5],
+                    explanation: "Now 34 is at index 5. Compare with new parent 33 (index 2). Swap because 34 > 33.",
+                    methodNote: "Continue until parent >= child or at root."
+                },
+                {
+                    heap: [35, 26, 34, 15, 24, 33, 4, 12, 1, 23, 21, 2, 5],
+                    highlighted: [0, 2],
+                    comparing: [0, 2],
+                    explanation: "Compare 34 with root 35. 34 < 35 so stop. Max-heap property restored.",
+                    methodNote: "Stop condition reached: parent >= child."
+                }
+            ];
+
+            visualizer.setHeap([35, 26, 33, 15, 24, 5, 4, 12, 1, 23, 21, 2], true, steps);
+            visualizer.renderStep(0);
+        }
+
+        function showRemoveMaxDemo() {
+            setActionTitle('Priority Queue Remove Max');
+            updateJavaCode(`// Remove Maximum Element (poll operation)
+import java.util.*;
+
+public class Demo {
+    public static void main(String[] args) {
+        PriorityQueue<Integer> maxHeap = new PriorityQueue<>(Collections.reverseOrder());
+
+        // Heap: [35, 26, 34, 15, 24, 33, 4, 12, 1, 23, 21, 2, 5]
+        // Remove the maximum element (root)
+        Integer max = maxHeap.poll(); // Returns 35
+
+        // 1. Save root value (35)
+        // 2. Replace root with last element (5)
+        // 3. Remove last position
+        // 4. Bubble down from root to restore heap property
+        System.out.println("Removed: " + max);
+    }
+}`);
+            setJavaMethodNote("poll(): remove max, replace root with last, then down-heapify.");
+            { const { sections, activeKey } = getConceptSections('extract'); renderConceptsNav(sections, activeKey); }
+            setHeapPropsHtml(`
+<strong>Operation:</strong> Extract-Max (Down-Heapify)<br>
+Replace root with last; swap down with larger child until ordered.
+            `.trim());
+
+            const steps = [
+                {
+                    heap: [35, 26, 34, 15, 24, 33, 4, 12, 1, 23, 21, 2, 5],
+                    highlighted: [0],
+                    explanation: "Remove max element 35 from root. This is the poll() operation.",
+                    operation: "poll() - Remove root element 35"
+                },
+                {
+                    heap: [5, 26, 34, 15, 24, 33, 4, 12, 1, 23, 21, 2],
+                    highlighted: [0],
+                    explanation: "Replace root with last element 5, then remove the last position.",
+                    operation: "Replace root with last element"
+                },
+                {
+                    heap: [5, 26, 34, 15, 24, 33, 4, 12, 1, 23, 21, 2],
+                    highlighted: [0, 1, 2],
+                    comparing: [0, 1, 2],
+                    explanation: "Compare 5 with children 26 and 34. 34 is largest, swap with 5.",
+                    operation: "Down heapify: Swap 5 with 34"
+                },
+                {
+                    heap: [34, 26, 5, 15, 24, 33, 4, 12, 1, 23, 21, 2],
+                    highlighted: [2, 5, 6],
+                    comparing: [2, 5, 6],
+                    explanation: "Continue down heapify: Compare 5 with children 33 and 4. 33 is larger, swap.",
+                    operation: "Down heapify: Swap 5 with 33"
+                },
+                {
+                    heap: [34, 26, 33, 15, 24, 5, 4, 12, 1, 23, 21, 2],
+                    explanation: "Down heapify complete. Max heap property restored with new root 34.",
+                    operation: "Down heapify complete - new max is 34"
+                }
+            ];
+
+            visualizer.setHeap([35, 26, 34, 15, 24, 33, 4, 12, 1, 23, 21, 2, 5], true, steps);
+            visualizer.renderStep(0);
+        }
+
+        function resetAnimation() {
+            updateJavaCode(`// PriorityQueue basics
+import java.util.*;
+
+public class Demo {
+    public static void main(String[] args) {
+        PriorityQueue<Integer> minHeap = new PriorityQueue<>();
+        PriorityQueue<Integer> maxHeap = new PriorityQueue<>(Collections.reverseOrder());
+
+        // Key operations
+        minHeap.add(1);      // Insert with up-heapify
+        maxHeap.poll();      // Remove root with down-heapify
+        minHeap.peek();      // View root without removing
+        minHeap.size();      // Get heap size
+        minHeap.isEmpty();   // Check if empty
+    }
+}`);
+            visualizer.reset();
+            setActionTitle('Ready');
+            document.getElementById('conceptsNav').innerHTML = '';
+            setConceptNotes('');
+        }
+
+        function updateJavaCode(code) {
+            const codeEl = document.getElementById('javaCode');
+            codeEl.textContent = code.trim() + "\n";
+        }
+
+        function setJavaMethodNote(note) {
+            const codeEl = document.getElementById('javaCode');
+            codeEl.textContent += `\n/*\n * Methods:\n * ${note}\n */\n`;
+        }
+
+        function appendJavaNote(note) {
+            const codeEl = document.getElementById('javaCode');
+            codeEl.textContent += `\n// ${note}`;
+        }
+
+        function setConceptNotes(html) {
+            const el = document.getElementById('conceptNotes');
+            if (el) {
+                el.innerHTML = html;
+            }
+        }
+
+        function setHeapPropsHtml(html) {
+            const el = document.getElementById('heapProps');
+            if (el) {
+                el.innerHTML = html;
+            }
+        }
+
+        function renderConceptsNav(sections, activeKey) {
+            const nav = document.getElementById('conceptsNav');
+            if (!nav) return;
+            nav.innerHTML = '';
+            sections.forEach(section => {
+                const btn = document.createElement('button');
+                btn.className = 'concepts-tab' + (section.key === activeKey ? ' active' : '');
+                btn.textContent = section.title;
+                btn.onclick = () => {
+                    renderConceptsNav(sections, section.key);
+                    setConceptNotes(section.html);
+                };
+                nav.appendChild(btn);
+            });
+            const active = sections.find(s => s.key === activeKey) || sections[0];
+            if (active) setConceptNotes(active.html);
+        }
+
+        function setActionTitle(title) {
+            const el = document.getElementById('currentActionTitle');
+            if (el) {
+                el.textContent = title || '';
+            }
+        }
+
+        function getConceptSections(kind) {
+            const sections = [
+                {
+                    key: 'heap-basics',
+                    title: 'Heap Basics',
+                    html: `<p>A <strong>heap</strong> is a Complete Binary Tree satisfying a heap order property.</p>
+                           <ul><li><strong>Max-Heap</strong>: Parent ≥ Children</li><li><strong>Min-Heap</strong>: Parent ≤ Children</li></ul>`
+                },
+                {
+                    key: 'array-repr',
+                    title: 'Array Representation',
+                    html: `<p>1-based indexing formulas:</p>
+                           <ul><li>Parent = k // 2</li><li>Left = 2k</li><li>Right = 2k + 1</li></ul>
+                           <pre><code>Index:  1   2   3   4   5   6   7\nMax:  [50, 40, 30, 20, 35, 25, 10]\nMin:  [ 5, 10, 15, 20, 30, 40, 50]</code></pre>`
+                },
+                {
+                    key: 'insert',
+                    title: 'Insert (Up-Heapify)',
+                    html: `<pre><code>Initial: [50,40,30,20,35,25,10]\nAppend 45 → [50,40,30,20,35,25,10,45]\n45 > 20 → swap; 45 > 40 → swap\nFinal:   [50,45,30,40,35,25,10,20]</code></pre>`
+                },
+                {
+                    key: 'extract',
+                    title: 'Extract-Max (Down-Heapify)',
+                    html: `<pre><code>Initial: [50,40,30,20,35,25,10]\nRoot ← last (10) → [10,40,30,20,35,25]\nSwap 10↔40; then 10↔35\nFinal:  [40,35,30,20,10,25]</code></pre>`
+                },
+                {
+                    key: 'pq',
+                    title: 'Priority Queue',
+                    html: `<p>Heap-backed queue.</p><ul><li>add: insert + up-heapify</li><li>poll: extract root + down-heapify</li><li>peek: view root</li></ul>`
+                }
+            ];
+
+            // Preferred default section per kind
+            const defaults = {
+                max: 'heap-basics',
+                min: 'heap-basics',
+                insert: 'insert',
+                extract: 'extract',
+                pq: 'pq'
+            };
+
+            return { sections, activeKey: defaults[kind] || 'heap-basics' };
+        }
+
+        function showTab(tabName) {
+            // Hide all tab contents
+            const contents = document.querySelectorAll('.tab-content');
+            contents.forEach(content => content.classList.remove('active'));
+
+            // Remove active class from all tabs
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+
+            // Show selected tab content
+            document.getElementById(tabName).classList.add('active');
+
+            // Add active class to clicked tab
+            event.target.classList.add('active');
+        }
+
+        function prevStep() {
+            visualizer.prevStep();
+        }
+
+        function nextStep() {
+            visualizer.nextStep();
+        }
+
+        // Initialize with first demo
+        showMinHeapDemo();
+    </script>
+</body>
+
+</html>
